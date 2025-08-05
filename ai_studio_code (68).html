@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Task App - Final Corrected</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #6c5ce7;
+            --background-color: #1a1a2e;
+            --card-color: #2b2e4a;
+            --text-color: #FFFFFF;
+            --text-muted-color: #a0a3bd;
+            --accent-color: #00ffab;
+            --success-color: #2ecc71;
+            --danger-color: #e74c3c;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        html, body { height: 100%; overflow: hidden; }
+        body { background-color: var(--background-color); color: var(--text-color); display: flex; justify-content: center; align-items: center; }
+        
+        #auth-wrapper, .app-container {
+            width: 100%; max-width: 450px; height: 100%; background-color: var(--background-color);
+            box-shadow: var(--shadow); overflow: hidden; position: relative;
+        }
+        #main-app-wrapper { display: none; }
+        .app-container { display: flex; flex-direction: column; }
+        #auth-wrapper { display: flex; justify-content: center; align-items: center; padding: 20px; }
+
+        /* MODIFIED: Splash Screen Loader */
+        .app-loader { 
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; 
+            background: var(--background-color); 
+            display: flex; /* Changed from none to flex */
+            flex-direction: column;
+            justify-content: center; align-items: center; z-index: 9999;
+            gap: 20px;
+        }
+        .splash-logo {
+            width: 150px;
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .spinner { 
+            width: 50px; height: 50px; 
+            border: 5px solid var(--card-color); 
+            border-top-color: var(--primary-color); 
+            border-radius: 50%; 
+            animation: spin 1s linear infinite; 
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .page { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; visibility: hidden; transition: opacity 0.2s ease-in-out; background-color: var(--background-color); }
+        .page.active { opacity: 1; visibility: visible; z-index: 10; }
+        .page-with-nav { padding: 30px 20px 90px 20px; overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; }
+        .page-with-nav::-webkit-scrollbar { display: none; }
+        
+        /* The rest of your CSS remains unchanged */
+        .auth-card { background-color: var(--card-color); padding: 30px; border-radius: 15px; width: 100%; max-width: 350px; text-align: center; }
+        .form-group { margin-bottom: 20px; text-align: left; position: relative; }
+        .auth-card h2 { margin-bottom: 25px; color: var(--primary-color); }
+        .form-group input { width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #4a4e69; background-color: #1a1a2e; color: var(--text-color); font-size: 1rem; transition: border-color 0.2s; }
+        .form-group input:focus { outline: none; border-color: var(--primary-color); }
+        .password-feedback { font-size: 0.8rem; margin-top: 5px; height: 1rem; font-weight: 500; }
+        .auth-switch { margin-top: 20px; font-size: 0.9rem; color: var(--text-muted-color); }
+        .auth-switch a { color: var(--primary-color); text-decoration: none; font-weight: 600; cursor: pointer; }
+        .btn { padding: 15px 20px; border: none; border-radius: 12px; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; position: relative; min-height: 52px; text-decoration: none;}
+        .btn-primary { background-color: var(--primary-color); color: var(--text-color); }
+        .btn-secondary { background-color: transparent; border: 2px solid var(--primary-color); color: var(--primary-color); }
+        .btn-cta { background: linear-gradient(45deg, var(--primary-color), var(--accent-color)); color: var(--background-color); padding: 20px 25px; font-size: 1.25rem; border-radius: 15px; box-shadow: 0 5px 15px rgba(0, 255, 171, 0.2); }
+        .btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.1); }
+        .btn:disabled { background-color: #555 !important; cursor: not-allowed; border-color: #555 !important; color: #999 !important; box-shadow: none; filter: none; }
+        .spinner-small { width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-top-color: var(--text-color); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        .bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; height: 75px; background: var(--card-color); display: flex; justify-content: space-around; align-items: center; border-top-left-radius: 20px; border-top-right-radius: 20px; z-index: 100; box-shadow: 0 -5px 20px rgba(0,0,0,0.2); }
+        .nav-icon { display: flex; flex-direction: column; align-items: center; color: var(--text-muted-color); text-decoration: none; font-size: 1.5rem; transition: color 0.2s; }
+        .nav-icon span { font-size: 0.7rem; margin-top: 2px; }
+        .nav-icon.active, .nav-icon:hover { color: var(--primary-color); }
+        .custom-alert { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background-color: #333; color: white; padding: 15px 25px; border-radius: 8px; z-index: 9999; transition: top 0.4s ease-in-out; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .custom-alert.show { top: 20px; }
+        .custom-alert.success { background-color: var(--success-color); color: var(--background-color); }
+        .custom-alert.error { background-color: var(--danger-color); }
+        .toast { position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%); background-color: rgba(0,0,0,0.8); color: white; padding: 10px 20px; border-radius: 20px; z-index: 9998; transition: bottom 0.3s ease-in-out; font-size: 0.9rem; }
+        .toast.show { bottom: 90px; }
+        .page.detail-page { display: flex; flex-direction: column; height: 100%; padding: 0; }
+        .detail-header { flex-shrink: 0; padding: 20px; display: flex; align-items: center; background-color: var(--background-color); z-index: 5; }
+        .detail-header i { font-size: 1.5rem; cursor: pointer; margin-right: 15px; }
+        .detail-header h1 { font-size: 1.2rem; }
+        .detail-content-scrollable { flex-grow: 1; overflow-y: auto; padding: 0 20px 20px 20px; scrollbar-width: none; -ms-overflow-style: none; display: flex; flex-direction: column; gap: 20px; }
+        .detail-content-scrollable::-webkit-scrollbar { display: none; }
+        .mine-profile-pic, .home-profile-pic, #earnings-profile-pic { object-fit: cover; background-color: var(--card-color); }
+        .home-profile-pic, #earnings-profile-pic { width: 120px; height: 120px; border-radius: 50%; border: 4px solid var(--primary-color); box-shadow: 0 0 20px rgba(108, 92, 231, 0.5); }
+        .mine-profile-pic { width: 100px; height: 100px; border-radius: 50%; border: 3px solid var(--primary-color); margin-bottom: 20px; box-shadow: 0 0 15px rgba(108, 92, 231, 0.4); }
+        .app-header { padding-bottom: 20px; text-align: center; }
+        .app-header h1 { font-size: 1.8rem; color: var(--text-color); }
+        .home-page-content { display: flex; flex-direction: column; align-items: center; gap: 25px; }
+        .home-action-buttons { width: 100%; display: flex; flex-direction: column; gap: 20px; }
+        .home-action-btn { background: var(--card-color); color: var(--text-color); padding: 25px 20px; border-radius: 15px; text-decoration: none; text-align: left; transition: transform 0.2s ease; cursor: pointer;}
+        .info-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .info-box { background: var(--card-color); padding: 15px; border-radius: 12px; text-align: center; }
+        .info-box h3 { font-size: 0.9rem; color: var(--text-muted-color); margin-bottom: 8px; font-weight: 500; }
+        #earnings-page .info-box p { font-size: 1.8rem; font-weight: 700; color: var(--text-color); }
+        #mine-page .info-box p { font-size: 1.5rem; font-weight: 700; }
+        #earnings-page-content { display: flex; flex-direction: column; align-items: center; gap: 25px; }
+        #refresh-earnings-btn { background: transparent; border: 2px solid var(--primary-color); color: var(--primary-color); width: 50px; height: 50px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; transition: all 0.3s ease; transform: rotate(-15deg); margin: 0 auto; }
+        #refresh-earnings-btn:hover { background: var(--primary-color); color: var(--text-color); transform: rotate(0deg) scale(1.1); }
+        .promo-section-container { width: 100%; margin-top: 10px; display: none; flex-direction: column; gap: 20px; }
+        .promo-banner-container { position: relative; width: 100%; padding-top: 50%; border-radius: 12px; overflow: hidden; background-color: var(--card-color); }
+        .promo-banner-container .slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1s ease-in-out; }
+        .promo-banner-container .slide.active { opacity: 1; }
+        .promo-banner-container .slide img { width: 100%; height: 100%; object-fit: cover; }
+        .promo-products-title { font-size: 1.2em; font-weight: 600; margin-bottom: 15px; }
+        .promo-products-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .promo-product-link { text-decoration: none; }
+        .promo-product-card { background-color: var(--card-color); border-radius: 10px; overflow: hidden; transition: transform 0.2s; }
+        .promo-product-card:hover { transform: translateY(-5px); }
+        .promo-product-card img { width: 100%; height: 130px; object-fit: cover; }
+        .promo-product-info { padding: 10px; text-align: center; }
+        .promo-product-info .name { font-size: 0.85rem; color: var(--text-muted-color); height: 40px; display: flex; align-items: center; justify-content: center; line-height: 1.3; }
+        .promo-product-info .price { font-size: 1.1rem; font-weight: 700; color: var(--accent-color); margin-top: 5px; }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px); justify-content: center; align-items: center; }
+        .modal-content { background-color: var(--card-color); padding: 20px; width: 90%; max-width: 500px; border-radius: 15px; position: relative; }
+        .close-modal-btn { color: #fff; position: absolute; top: -15px; right: -10px; font-size: 24px; font-weight: bold; cursor: pointer; background: var(--danger-color); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; line-height: 1; border: 2px solid var(--background-color); }
+        .video-wrapper { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 10px; background: #000; }
+        .video-wrapper iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; scrollbar-width: none; -ms-overflow-style: none; }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab-link { background: var(--card-color); border: 1px solid var(--card-color); padding: 8px 16px; border-radius: 20px; font-size: 0.9rem; color: var(--text-muted-color); cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+        .tab-link.active { background: var(--primary-color); color: var(--text-color); }
+        .task-list-container { display: flex; flex-direction: column; gap: 15px; }
+        .task-card { background-color: var(--card-color); border-radius: 12px; display: flex; align-items: center; padding: 15px; gap: 15px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+        .task-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+        .task-card-img { width: 60px; height: 60px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+        .task-card-info { flex-grow: 1; }
+        .task-card-action { flex-shrink: 0; width: 60px; text-align: center; }
+        .task-card-action .get-btn { background-color: var(--accent-color); color: var(--background-color); padding: 8px 15px; border-radius: 20px; font-weight: 600; border: none; }
+        .mine-page-content { text-align: center; display: flex; flex-direction: column; align-items: center; gap:20px; }
+        #mine-user-info { width: 100%; background: var(--card-color); padding: 15px; border-radius: 12px; }
+        .invite-page-layout { display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
+        .invite-logo-box, .invite-stats-box { width: 100%; background: var(--card-color); padding: 20px; border-radius: 12px; }
+        .invite-logo-box img { width: 100px; height: 100px; object-fit: cover; border-radius: 50%; }
+        .invite-stats-box .stat { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 1rem; }
+        .task-completed-icon { font-size: 1.8rem; color: var(--success-color); }
+        #task-title-detail { text-align: center; font-size: 1.5rem; margin-top: 10px; font-weight: 600; }
+        #task-detail-image { width: 80%; max-width: 250px; border-radius: 12px; margin: 0 auto; display: block; }
+        #task-description-box { background: var(--card-color); padding: 15px; border-radius: 10px; color: var(--text-muted-color); }
+        .withdraw-balance-card { text-align: center; background: var(--card-color); padding: 20px; border-radius: 12px; }
+        .withdraw-balance-card p { color: var(--text-muted-color); font-size: 0.9rem; }
+        .withdraw-balance-card h2 { color: var(--accent-color); font-size: 2.2rem; }
+        .withdraw-section-title { font-size: 1rem; font-weight: 600; color: var(--text-muted-color); margin-top: 20px; margin-bottom: 10px; text-align: left; }
+        .withdraw-type-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .withdraw-type-btn { padding: 12px; border-radius: 8px; background: #1a1a2e; border: 2px solid #4a4e69; cursor: pointer; text-align: center; font-weight: 600; color: var(--text-muted-color); }
+        .withdraw-type-btn.active { border-color: var(--primary-color); color: var(--primary-color); background: rgba(108, 92, 231, 0.1); }
+        .payment-options-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .payment-option { display: flex; justify-content: center; align-items: center; padding: 10px; border-radius: 8px; border: 2px solid #4a4e69; cursor: pointer; transition: all 0.2s; background: var(--card-color); height: 60px;}
+        .payment-option img, .payment-option svg { height: 35px; width: 100%; object-fit: contain; }
+        .payment-option.selected { border-color: var(--accent-color); }
+        #withdraw-upi-details { display: none; position: relative; margin-top: 15px; }
+        #withdraw-upi-input { width: 100%; padding: 12px 15px 12px 40px; border-radius: 8px; border: 1px solid #4a4e69; background-color: #1a1a2e; color: var(--text-color); }
+        #withdraw-upi-valid-icon { position: absolute; left: 15px; top: 14px; color: var(--danger-color); }
+        #withdraw-cooldown-timer { text-align: center; color: var(--danger-color); background: rgba(231, 76, 60, 0.1); padding: 10px; border-radius: 8px; font-weight: 500; display: none; margin-top: 15px; }
+        .transaction-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 15px; }
+        .transaction-item { background-color: var(--card-color); border-radius: 12px; padding: 15px; display: flex; align-items: center; gap: 15px; border-left: 5px solid var(--text-muted-color); }
+        .transaction-item.credit { border-left-color: var(--success-color); }
+        .transaction-item.debit { border-left-color: var(--danger-color); }
+        .transaction-item .icon { font-size: 1.5rem; width: 40px; text-align: center; }
+        .transaction-item.credit .icon { color: var(--success-color); }
+        .transaction-item.debit .icon { color: var(--danger-color); }
+        .transaction-item .details { flex-grow: 1; }
+        .transaction-item .details p { margin: 0; font-weight: 500; }
+        .transaction-item .details small { color: var(--text-muted-color); font-size: 0.8rem; }
+        .transaction-item .amount { font-weight: 600; font-size: 1.1rem; }
+        .transaction-item .amount.credit { color: var(--success-color); }
+        .transaction-item .amount.debit { color: var(--danger-color); }
+        .transaction-item .status { font-weight: 600; padding: 3px 8px; border-radius: 10px; display: inline-block; margin-top: 5px; }
+        .transaction-item .status.processing { background: #f39c122e; color: #f39c12; }
+        .transaction-item .status.completed { background: #2ecc712e; color: var(--success-color); }
+        .transaction-item .status.rejected { background: #e74c3c2e; color: var(--danger-color); }
+        .redeem-code-display { background: var(--background-color); padding: 8px; border-radius: 6px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .redeem-code-display span { font-family: monospace; font-weight: 600; color: var(--accent-color); }
+        .redeem-code-display button { background: none; border: none; color: var(--text-muted-color); font-size: 1rem; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <!-- MODIFIED: App Loader with new Logo -->
+    <div id="app-loader" class="app-loader">
+        <img src="https://uploads.onecompiler.io/43efvzmjh/43srbv6da/1000026703.png" alt="Loading Logo" class="splash-logo">
+        <div class="spinner"></div>
+    </div>
+    
+    <div class="toast" id="exit-toast">Press back again to exit</div>
+
+    <div id="auth-wrapper"><div class="auth-card" id="auth-card-container"></div></div>
+
+    <div id="main-app-wrapper" class="app-container">
+        <!-- Home Page -->
+        <section id="home-page" class="page page-with-nav active">
+             <div class="home-page-content">
+                <img id="home-profile-pic" src="" alt="Profile" class="home-profile-pic">
+                <div class="home-action-buttons">
+                    <a href="#" class="home-action-btn" data-page="earnings-page"><p class="subtitle">Current Balance</p><h2 class="title" id="home-balance">₹0.00</h2></a>
+                    <a href="#" class="home-action-btn" data-page="hall-page"><p class="title">Task Hall <i class="fas fa-arrow-right"></i></p><p class="subtitle">Go to Tasks</p></a>
+                    <a href="#" class="home-action-btn" data-page="invite-page"><p class="title">Invite Friends <i class="fas fa-arrow-right"></i></p><p class="subtitle">Get Rewards</p></a>
+                </div>
+                <div id="promo-section-container" class="promo-section-container">
+                    <div id="promo-banner-container" class="promo-banner-container"></div>
+                    <div>
+                        <h3 class="promo-products-title">Featured Products</h3>
+                        <div id="promo-products-grid" class="promo-products-grid"></div>
+                    </div>
+                    <div id="view-more-container" style="display: none; width: 100%; margin-top: 5px;">
+                        <a href="#" class="btn btn-primary" data-page="all-products-page">View More Products</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Earnings Detail Page -->
+        <section id="earnings-page" class="page detail-page">
+            <header class="detail-header"><i class="fas fa-arrow-left"></i><h1>Earnings Report</h1></header>
+            <div class="detail-content-scrollable" id="earnings-page-content">
+                 <img id="earnings-profile-pic" src="" alt="Profile">
+                 <button id="refresh-earnings-btn" title="Refresh Earnings"><i class="fas fa-sync-alt"></i></button>
+                 <div class="info-grid" style="width: 100%;">
+                    <div class="info-box"><h3 style="color: var(--accent-color);">Today's Earning</h3><p id="earnings-today">₹0.00</p></div>
+                    <div class="info-box"><h3>Yesterday's Earning</h3><p id="earnings-yesterday">₹0.00</p></div>
+                    <div class="info-box"><h3>Last 7 Days</h3><p id="earnings-weekly">₹0.00</p></div>
+                    <div class="info-box"><h3>Total Earning</h3><p id="earnings-total">₹0.00</p></div>
+                 </div>
+            </div>
+        </section>
+        
+        <!-- All Products Page -->
+        <section id="all-products-page" class="page detail-page">
+            <header class="detail-header"><i class="fas fa-arrow-left"></i><h1>All Products</h1></header>
+            <div class="detail-content-scrollable">
+                <div id="all-products-grid" class="promo-products-grid"></div>
+            </div>
+        </section>
+        
+        <!-- Hall Page -->
+        <main id="hall-page" class="page page-with-nav">
+            <header class="app-header"><h1>Task Hall</h1></header>
+            <div class="tabs"><button class="tab-link active" data-tab="live">Live</button><button class="tab-link" data-tab="processing">In Processing</button><button class="tab-link" data-tab="review">Under Review</button><button class="tab-link" data-tab="completed">Completed</button></div>
+            <div id="task-list-container" class="task-list-container"></div>
+        </main>
+        
+        <!-- Task Detail Page -->
+        <section id="task-detail-page" class="page detail-page">
+            <header class="detail-header"><i class="fas fa-arrow-left"></i><h1>Task Details</h1></header>
+            <div class="detail-content-scrollable">
+                <button id="how-to-use-btn" class="btn btn-primary"><i class="fas fa-play-circle"></i> How to Use?</button>
+                <h2 id="task-title-detail">Task Title</h2>
+                <img id="task-detail-image" src="" alt="Task Image">
+                <div id="task-description-box">Task Description...</div>
+                <button id="run-task-btn" class="btn btn-secondary" style="margin-top: 20px;">Run Task</button> 
+                <button id="complete-submit-btn" class="btn btn-cta" style="margin-top: 5px; font-size: 0.9rem; font-weight: 500; text-transform: none;">
+                    <i class="fas fa-upload"></i> complete task and upload photo
+                </button>
+            </div>
+        </section>
+
+        <!-- Submit URL Page -->
+        <section id="submit-url-page" class="page detail-page">
+             <header class="detail-header"><i class="fas fa-arrow-left"></i><h1>Submit Proof</h1></header>
+            <div class="detail-content-scrollable">
+                <p style="text-align: center; color: var(--text-muted-color);">वीडियो देखें कि फोटो का URL कैसे बनाएं।</p>
+                <div class="video-wrapper"><iframe id="url-guide-video" src="" frameborder="0" allowfullscreen></iframe></div>
+                <div class="form-group"><input type="url" id="task-url-input" placeholder="https://photos.app.goo.gl/..."></div>
+                <button id="submit-url-btn" class="btn btn-primary"><span>Submit URL</span></button>
+            </div>
+        </section>
+        
+        <!-- Invite Page -->
+        <section id="invite-page" class="page page-with-nav">
+             <header class="app-header"><h1>Invite & Earn</h1></header>
+             <div class="invite-page-layout">
+                <div class="invite-logo-box"><img id="invite-profile-pic" src="" alt="Profile Photo"></div>
+                <div class="invite-stats-box">
+                    <div class="stat"><span>Total Invites:</span><strong id="invite-total">0</strong></div>
+                    <div class="stat"><span>Active Referrals:</span><strong id="invite-active">0</strong></div>
+                    <div class="stat"><span>Referral Earnings:</span><strong id="invite-earnings">₹0.00</strong></div>
+                </div>
+                <p style="color: var(--text-muted-color);">Get ₹30 bonus for each friend who completes 10 tasks!</p>
+                <button id="copy-invite-link-btn" class="btn btn-primary"><i class="fas fa-copy"></i> <span>Copy My Invite Code</span></button>
+             </div>
+        </section>
+        
+        <!-- Mine Page -->
+        <section id="mine-page" class="page page-with-nav">
+            <div class="mine-page-content">
+                <header class="app-header"><h1>Profile</h1></header>
+                <img id="mine-profile-pic" src="" alt="Profile" class="mine-profile-pic">
+                <div id="mine-user-info">
+                    <p id="mine-invite-code"></p>
+                    <p id="mine-mobile"></p>
+                </div>
+                <div class="info-grid" style="width:100%;">
+                    <div class="info-box"><h3>Total Earning</h3><p id="mine-total-earning">₹0.00</p></div>
+                    <div class="info-box"><h3>Total Withdrawal</h3><p id="mine-total-withdrawal">₹0.00</p></div>
+                </div>
+                <div class="home-action-buttons" style="width:100%;">
+                    <a href="#" data-page="withdrawal-page" class="home-action-btn" style="background-color: var(--primary-color);">Withdraw</a>
+                    <a href="#" class="home-action-btn" data-page="transaction-history-page">Transaction History</a>
+                    <a href="#" id="logout-btn" class="home-action-btn" style="background-color: var(--danger-color);">Logout</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Transaction History Page -->
+        <section id="transaction-history-page" class="page detail-page">
+            <header class="detail-header"><i class="fas fa-arrow-left"></i><h1>Transaction History</h1></header>
+            <div class="detail-content-scrollable">
+                <ul class="transaction-list" id="transaction-list-container"></ul>
+            </div>
+        </section>
+
+        <!-- NEWLY ADDED WITHDRAWAL PAGE -->
+        <section id="withdrawal-page" class="page detail-page">
+            <header class="detail-header"><i class="fas fa-arrow-left"></i><h1>Withdraw</h1></header>
+            <div class="detail-content-scrollable">
+                <div class="withdraw-balance-card">
+                    <p>Available Balance</p>
+                    <h2 id="withdraw-balance">₹0.00</h2>
+                </div>
+                <div>
+                    <h3 class="withdraw-section-title">Withdrawal Type</h3>
+                    <div class="withdraw-type-selector">
+                        <button class="withdraw-type-btn active" data-type="cash">Real Cash</button>
+                        <button class="withdraw-type-btn" data-type="voucher">Voucher Code</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <h3 class="withdraw-section-title">Amount</h3>
+                    <!-- MODIFIED: Placeholder updated -->
+                    <input type="number" id="withdraw-amount-input" placeholder="Amount (₹50 - ₹500)">
+                </div>
+                <div>
+                    <h3 class="withdraw-section-title">Payment Method</h3>
+                    <div id="withdraw-payment-options" class="payment-options-grid">
+                        <div class="payment-option" data-method="upi" data-type="cash"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12.4 11.3H9.9v1.8h2.5c-.2 1.1-.9 1.8-2.2 1.8-1.5 0-2.7-1.2-2.7-2.7s1.2-2.7 2.7-2.7c.8 0 1.3.3 1.6.6l1.2-1.2c-.7-.7-1.8-1.2-3.1-1.2-2.5 0-4.6 2.1-4.6 4.6s2.1 4.6 4.6 4.6c2.7 0 4.4-1.8 4.4-4.4 0-.3 0-.6-.1-.9z"/><path fill="#fff" d="M18.6 10.1v1.3h-1.3v1.6h1.3v1.3h1.6v-1.3h1.3v-1.6h-1.3v-1.3z"/><path fill="#fff" d="m16.2 12.9-1.3-1.3c-.3.3-.7.5-1.1.5-1.1 0-1.8-.9-1.8-1.8s.7-1.8 1.8-1.8c.4 0 .8.2 1.1.5l1.3-1.3c-.6-.5-1.3-.8-2.1-.8-2 0-3.6 1.6-3.6 3.6s1.6 3.6 3.6 3.6c.8 0 1.5-.3 2.1-.8z"/></svg></div>
+                        <div class="payment-option" data-method="phonepe" data-type="voucher"><img src="https://uploads.onecompiler.io/43efvzmjh/43sr9ps9p/1000026776.png" alt="PhonePe"></div>
+                        <div class="payment-option" data-method="amazon" data-type="voucher"><img src="https://uploads.onecompiler.io/43efvzmjh/43sr9ps9p/1000026778.png" alt="Amazon Voucher"></div>
+                        <div class="payment-option" data-method="flipkart" data-type="voucher"><img src="https://uploads.onecompiler.io/43efvzmjh/43sr9ps9p/1000026779.png" alt="Flipkart Voucher"></div>
+                    </div>
+                </div>
+                <div id="withdraw-upi-details" class="form-group">
+                    <i id="withdraw-upi-valid-icon" class="fas fa-times-circle"></i>
+                    <input type="text" id="withdraw-upi-input" placeholder="Enter UPI ID (e.g. name@upi)">
+                </div>
+                <button id="submit-withdrawal-btn" class="btn btn-primary" style="margin-top:20px;"><span>Submit Request</span></button>
+                <div id="withdraw-cooldown-timer"></div>
+            </div>
+        </section>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <a href="#" class="nav-icon active" data-page="home-page"><i class="fas fa-home"></i><span>Home</span></a>
+            <a href="#" class="nav-icon" data-page="hall-page"><i class="fas fa-th-large"></i><span>Hall</span></a>
+            <a href="#" class="nav-icon" data-page="invite-page"><i class="fas fa-share-alt"></i><span>Invite</span></a>
+            <a href="#" class="nav-icon" data-page="mine-page"><i class="fas fa-user"></i><span>Mine</span></a>
+        </nav>
+        
+        <!-- Video Modal -->
+        <div id="video-modal" class="modal">
+            <div class="modal-content">
+                <span class="close-modal-btn">&times;</span>
+                <div id="video-placeholder" class="video-wrapper"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- YOUR ORIGINAL SCRIPT STARTS HERE (UNCHANGED) ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyBpP4hbPKV3OJa8vWic9qPVCLJHIvYHNSQ",
+            authDomain: "botpay-b14a7.firebaseapp.com",
+            databaseURL: "https://botpay-b14a7-default-rtdb.firebaseio.com",
+            projectId: "botpay-b14a7",
+            storageBucket: "botpay-b14a7.appspot.com",
+            messagingSenderId: "443474738012",
+            appId: "1:443474738012:web:d0d77ed67dfbf6d1565f99"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+
+        let currentUser, allTasks = {}, userSubmissions = {}, appSettings = {}, currentTaskData = null, currentActiveTab = 'live', userData = {};
+        const DEFAULT_PROFILE_PIC = 'https://i.imgur.com/RC2GfT8.png';
+        const TELEGRAM_LINK = "https://t.me/tmartapk/4";
+        const PRODUCTS_LIMIT_HOME = 2;
+        let sliderInterval = null;
+        let allProductsHTML = '';
+        let exitToastTimer = null;
+        let canExit = false;
+        
+        const loader = document.getElementById('app-loader');
+        const authWrapper = document.getElementById('auth-wrapper');
+        const mainAppWrapper = document.getElementById('main-app-wrapper');
+        const authCardContainer = document.getElementById('auth-card-container');
+        const exitToast = document.getElementById('exit-toast');
+        const registerFormHTML = `<h2>Create Account</h2><div class="form-group"><input type="number" id="reg-number" placeholder="Mobile Number" inputmode="numeric" pattern="[0-9]*"></div><div class="form-group"><input type="password" id="reg-password" placeholder="Password (min 6 characters)"></div><div class="form-group"><input type="password" id="reg-confirm-password" placeholder="Confirm Password"></div><div class="form-group"><input type="text" id="reg-invite-code" placeholder="Invite Code (Optional)"></div><button id="register-btn" class="btn btn-primary"><span>Register</span></button><p class="auth-switch">Already have an account? <a id="show-login">Login</a></p>`;
+        const loginFormHTML = `<h2>Welcome Back!</h2><div class="form-group"><input type="number" id="login-number" placeholder="Mobile Number" inputmode="numeric" pattern="[0-9]*"></div><div class="form-group"><input type="password" id="login-password" placeholder="Password"></div><button id="login-btn" class="btn btn-primary"><span>Login</span></button><p class="auth-switch">Don't have an account? <a id="show-register">Register</a></p>`;
+        
+        const showLoader = (show) => { loader.style.display = show ? 'flex' : 'none'; };
+        const setButtonLoading = (btn, isLoading, originalText) => { if(!btn) return; btn.disabled = isLoading; btn.innerHTML = isLoading ? '<div class="spinner-small"></div>' : `<span>${originalText}</span>`; };
+        function showAlert(message, type = 'error') { 
+            const alertBox = document.createElement('div');
+            alertBox.className = `custom-alert show ${type}`;
+            alertBox.innerHTML = `<p>${message}</p>`;
+            document.body.appendChild(alertBox);
+            setTimeout(() => { alertBox.classList.remove('show'); setTimeout(() => alertBox.remove(), 400); }, 3000);
+        }
+        
+        function showPage(pageId, isBack = false) {
+            const currentPage = document.querySelector('.page.active');
+            if (currentPage && currentPage.id === pageId) return;
+            if (!isBack) { history.pushState({page: pageId}, null, `#${pageId}`); }
+            if(currentPage) currentPage.classList.remove('active');
+            const newPage = document.getElementById(pageId);
+            if (newPage) newPage.classList.add('active');
+            const isNavPage = ['home-page', 'hall-page', 'invite-page', 'mine-page'].includes(pageId);
+            if (isNavPage) {
+                document.querySelectorAll('.nav-icon.active').forEach(i => i.classList.remove('active'));
+                const navIcon = document.querySelector(`.nav-icon[data-page='${pageId}']`);
+                if (navIcon) navIcon.classList.add('active');
+            }
+        }
+        
+        window.addEventListener('popstate', (event) => {
+            const activePage = document.querySelector('.page.active');
+            if (activePage && activePage.id !== 'home-page') {
+                showPage('home-page', true);
+            } else {
+                if (canExit) { window.close(); } else {
+                    canExit = true; exitToast.classList.add('show');
+                    exitToastTimer = setTimeout(() => { canExit = false; exitToast.classList.remove('show'); }, 2000);
+                }
+            }
+        });
+
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                currentUser = user; authWrapper.style.display = 'none';
+                mainAppWrapper.style.display = 'flex'; initializeApp();
+            } else {
+                currentUser = null; mainAppWrapper.style.display = 'none';
+                authWrapper.style.display = 'flex';
+                showAuthPage(localStorage.getItem('taskAppVisited_v8') ? 'login' : 'register');
+                showLoader(false);
+            }
+        });
+        
+        async function initializeApp() {
+            // Keep loader visible on purpose for splash screen effect
+            try {
+                const [settingsSnap, tasksSnap] = await Promise.all([ db.ref('settings').once('value'), db.ref('tasks').once('value') ]);
+                appSettings = settingsSnap.val() || {}; allTasks = tasksSnap.val() || {};
+                attachUserListeners(); loadPromotions();
+                history.replaceState({page: 'home-page'}, null, '#home-page');
+            } catch (error) { console.error("Initialization Error:", error); showAlert("Failed to load app data."); } 
+            finally { 
+                // Hide loader after a short delay for better perception
+                setTimeout(() => showLoader(false), 500);
+            }
+        }
+
+        function attachUserListeners() {
+            if (!currentUser) return;
+            db.ref(`users/${currentUser.uid}`).on('value', snap => { userData = snap.val() || {}; updateAllUI(); });
+            db.ref(`submissions/${currentUser.uid}`).on('value', snap => { userSubmissions = snap.val() || {}; if (document.getElementById('hall-page').classList.contains('active')) renderTasks(currentActiveTab); });
+        }
+        
+        function updateAllUI() { if (!userData || !currentUser) return; const userProfilePic = userData.profilePic || DEFAULT_PROFILE_PIC; document.querySelectorAll('#home-profile-pic, #mine-profile-pic, #invite-profile-pic, #earnings-profile-pic').forEach(img => { if(img) img.src = userProfilePic; }); document.getElementById('home-balance').textContent = `₹${(userData.balance || 0).toFixed(2)}`; document.getElementById('mine-total-earning').textContent = `₹${(userData.totalEarning || 0).toFixed(2)}`; document.getElementById('mine-total-withdrawal').textContent = `₹${(userData.totalWithdrawal || 0).toFixed(2)}`; document.getElementById('invite-earnings').textContent = `₹${(userData.referralEarning || 0).toFixed(2)}`; document.getElementById('mine-invite-code').textContent = `Invite Code: ${userData.referralCode || 'N/A'}`; document.getElementById('mine-mobile').textContent = `Mobile: ${userData.mobile || ''}`; document.getElementById('invite-total').textContent = userData.totalInvites || 0; document.getElementById('invite-active').textContent = userData.activeReferrals || 0; }
+        async function loadPromotions() { const promoContainer = document.getElementById('promo-section-container'); const bannerContainer = document.getElementById('promo-banner-container'); const homeProductsGrid = document.getElementById('promo-products-grid'); const viewMoreContainer = document.getElementById('view-more-container'); if (sliderInterval) clearInterval(sliderInterval); try { const [promoSnap, prodSnap, sliderSnap] = await Promise.all([ db.ref('promotions').once('value'), db.ref('products').once('value'), db.ref('sliderImages').once('value') ]); const promotions = promoSnap.val() || {}; const products = prodSnap.val() || {}; const sliders = sliderSnap.val() || {}; let activeSlidesHTML = ''; let productsFound = 0; allProductsHTML = ''; for (const promoId in promotions) { if (promotions[promoId] && promotions[promoId].active) { if (sliders[promoId]) { activeSlidesHTML += `<a href="${TELEGRAM_LINK}" target="_blank" class="slide"><img src="${sliders[promoId].imageUrl}" alt="Offer"></a>`; } if (products[promoId]) { const product = products[promoId]; const productHTML = `<a href="${TELEGRAM_LINK}" target="_blank" class="promo-product-link"><div class="promo-product-card"><img src="${product.imageUrl}" alt="${product.name || 'Product'}"><div class="promo-product-info"><p class="name">${product.name || 'undefined'}</p><p class="price">₹${parseFloat(product.price || 0).toFixed(2)}</p></div></div></a>`; allProductsHTML += productHTML; productsFound++; } } } bannerContainer.innerHTML = activeSlidesHTML; const slides = bannerContainer.querySelectorAll('.slide'); if (slides.length > 0) { slides[0].classList.add('active'); if (slides.length > 1) startSlider(slides); } const tempDiv = document.createElement('div'); tempDiv.innerHTML = allProductsHTML; homeProductsGrid.innerHTML = Array.from(tempDiv.children).slice(0, PRODUCTS_LIMIT_HOME).map(el => el.outerHTML).join(''); viewMoreContainer.style.display = (productsFound > PRODUCTS_LIMIT_HOME) ? 'block' : 'none'; promoContainer.style.display = (slides.length > 0 || productsFound > 0) ? 'flex' : 'none'; } catch(error) { console.error("Error loading promotions:", error); } }
+        function startSlider(slides) { let currentSlide = 0; sliderInterval = setInterval(() => { slides[currentSlide].classList.remove('active'); currentSlide = (currentSlide + 1) % slides.length; slides[currentSlide].classList.add('active'); }, 3000); }
+        function showAuthPage(type) { authCardContainer.innerHTML = type === 'register' ? registerFormHTML : loginFormHTML; if (type === 'register') attachPasswordValidator(); }
+        async function handleRegister(btn) { try { let regs = JSON.parse(localStorage.getItem('taskAppRegistrations_v8')) || []; if (regs.length >= 2) return showAlert('Device registration limit reached (2).'); const num = document.getElementById('reg-number').value.trim(); const pass = document.getElementById('reg-password').value; const confPass = document.getElementById('reg-confirm-password').value; const invCode = document.getElementById('reg-invite-code').value.trim(); if (!/^\d{10}$/.test(num)) return showAlert('Please enter a valid 10-digit mobile number.'); if (pass.length < 6) return showAlert('Password must be at least 6 characters long.'); if (pass !== confPass) return showAlert('Passwords do not match!'); setButtonLoading(btn, true, 'Register'); let inviterId = null; if(invCode){ const inviterSnap = await db.ref('users').orderByChild('referralCode').equalTo(invCode.toUpperCase()).once('value'); if (!inviterSnap.exists()) { setButtonLoading(btn, false, 'Register'); return showAlert('Invalid invite code.'); } inviterId = Object.keys(inviterSnap.val())[0]; } const cred = await auth.createUserWithEmailAndPassword(`${num}@yourapp.com`, pass); const newUser = { mobile: num, balance: 0, joinedAt: firebase.database.ServerValue.TIMESTAMP, referralCode: cred.user.uid.substr(0, 6).toUpperCase(), profilePic: `https://picsum.photos/seed/${cred.user.uid}/200`, completedTasks: 0, totalEarning: 0, totalWithdrawal: 0, totalInvites: 0, activeReferrals: 0, referralEarning: 0 }; if (inviterId) { newUser.inviterId = inviterId; db.ref(`users/${inviterId}/totalInvites`).transaction(c => (c || 0) + 1); } await db.ref('users/' + cred.user.uid).set(newUser); regs.push(num); localStorage.setItem('taskAppRegistrations_v8', JSON.stringify(regs)); localStorage.setItem('taskAppVisited_v8', 'true'); showAlert("Registration successful!", 'success'); } catch (err) { showAlert(err.code === 'auth/email-already-in-use' ? 'This number is already registered.' : 'Registration failed: ' + err.message); } finally { setButtonLoading(btn, false, 'Register'); } }
+        function attachPasswordValidator() { const regPass = document.getElementById('reg-password'); const regConfirmPass = document.getElementById('reg-confirm-password'); if (!regPass || !regConfirmPass) return; const feedbackEl = document.createElement('p'); feedbackEl.className = 'password-feedback'; regConfirmPass.parentElement.appendChild(feedbackEl); const validator = () => { if (!regPass.value || !regConfirmPass.value) { feedbackEl.textContent = ''; return; } if (regPass.value === regConfirmPass.value) { feedbackEl.textContent = 'Passwords match!'; feedbackEl.style.color = 'var(--success-color)'; } else { feedbackEl.textContent = 'Passwords do not match!'; feedbackEl.style.color = 'var(--danger-color)'; } }; regPass.addEventListener('keyup', validator); regConfirmPass.addEventListener('keyup', validator); }
+        async function handleLogin(btn) { const num = document.getElementById('login-number').value.trim(); const pass = document.getElementById('login-password').value; if (!num || !pass) return showAlert('Please fill all fields.'); setButtonLoading(btn, true, 'Login'); try { await auth.signInWithEmailAndPassword(`${num}@yourapp.com`, pass); localStorage.setItem('taskAppVisited_v8', 'true'); } catch(err) { showAlert('Incorrect mobile number or password.'); } finally { setButtonLoading(btn, false, 'Login'); } }
+        function renderTasks(tab) { const container = document.getElementById('task-list-container'); if (!container) return; container.innerHTML = ''; const filteredTaskIds = Object.keys(allTasks).filter(id => { const submission = userSubmissions[id]; const status = submission ? submission.status : 'live'; return status === tab; }); if (filteredTaskIds.length === 0) { container.innerHTML = `<p style="text-align:center; color: var(--text-muted-color); padding: 20px;">No tasks in this section.</p>`; return; } filteredTaskIds.forEach(id => { const task = allTasks[id]; if (!task) return; const card = document.createElement('div'); card.className = 'task-card'; card.dataset.taskId = id; card.dataset.status = tab; let actionHTML = ''; if (tab === 'completed') { actionHTML = `<div class="task-card-action"><span class="task-completed-icon"><i class="fas fa-check-circle"></i></span></div>`; card.style.cursor = 'default'; } else { actionHTML = `<div class="task-card-action"><button class="get-btn">+₹${task.reward || 0}</button></div>`; } card.innerHTML = `<img src="${task.image || ''}" class="task-card-img" alt="Task"><div class="task-card-info"><h3>${task.title || 'Untitled Task'}</h3></div>${actionHTML}`; container.appendChild(card); }); }
+        function openTaskDetail(taskId){ currentTaskData = { id: taskId, ...allTasks[taskId] }; document.getElementById('task-title-detail').textContent = currentTaskData.title || ''; document.getElementById('task-detail-image').src = currentTaskData.image || ''; document.getElementById('task-description-box').innerHTML = currentTaskData.description?.replace(/\n/g, '<br>') || 'No description available.'; showPage('task-detail-page'); }
+        function openVideoModal(){ if (!currentTaskData?.videoGuide) return showAlert("No guide video available for this task."); const videoPlaceholder = document.getElementById('video-placeholder'); videoPlaceholder.innerHTML = `<iframe src="${currentTaskData.videoGuide}?autoplay=1&enablejsapi=1&vq=hd720" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`; document.getElementById('video-modal').style.display = 'flex'; }
+        function closeVideoModal(){ document.getElementById('video-placeholder').innerHTML = ''; document.getElementById('video-modal').style.display = 'none'; }
+        async function handleRunTask(){ try { await db.ref(`submissions/${currentUser.uid}/${currentTaskData.id}`).set({ status: 'processing', startTime: firebase.database.ServerValue.TIMESTAMP }); showAlert('Task started! Complete it and submit proof.', 'success'); window.open(currentTaskData.link, '_blank'); } catch (error) { showAlert('Could not start the task. Please try again.'); } }
+        function openSubmitPage(){ document.getElementById('url-guide-video').src = appSettings.urlGuideVideo || ""; showPage('submit-url-page'); }
+        async function handleSubmitUrl(btn){ const urlInput = document.getElementById('task-url-input'); const url = urlInput.value.trim(); if (!url.startsWith('https://photos.app.goo.gl/')) { return showAlert('Please submit a valid Google Photos URL.'); } setButtonLoading(btn, true, 'Submit URL'); try { await db.ref(`submissions/${currentUser.uid}/${currentTaskData.id}`).update({ status: 'review', url: url, submissionTime: firebase.database.ServerValue.TIMESTAMP }); showAlert('Task submitted for review!', 'success'); urlInput.value = ''; showPage('hall-page'); } catch(error) { showAlert('Submission failed. Please try again.'); } finally { setButtonLoading(btn, false, 'Submit URL'); } }
+        function copyInvite(){ if (!appSettings.inviteMessage) { return showAlert("Invite message not set by admin."); } const code = userData.referralCode; if (!code) { return showAlert("Your invite code is not ready yet."); } const fullLink = appSettings.inviteMessage + code; const msg = `💞 New user rewards upto ₹30!!!!\n1️⃣ Easy money earning from varieties of tasks! \n2️⃣ Get ₹1331 automatically every day! \n3️⃣ Without investment,100% safe💯 and quick withdraw!\n4️⃣  fire mina product buy earn and ordar \n\nUse my link to begin & get ₹30👇👇👇 \n${fullLink}`; try { const textarea = document.createElement('textarea'); textarea.value = msg; textarea.style.position = 'fixed'; textarea.style.top = '-9999px'; document.body.appendChild(textarea); textarea.select(); document.execCommand('copy'); document.body.removeChild(textarea); showAlert('Invite Message & Link Copied!', 'success'); } catch (err) { console.error('Copy failed', err); showAlert('Failed to copy. Please try again.'); } }
+        function animateCountUp(element, endValue) { let startValue = 0; const duration = 1000; const startTime = performance.now(); function update(time) { const elapsed = time - startTime; if (elapsed >= duration) { element.textContent = `₹${endValue.toFixed(2)}`; return; } const value = startValue + (endValue - startValue) * (elapsed / duration); element.textContent = `₹${value.toFixed(2)}`; requestAnimationFrame(update); } requestAnimationFrame(update); }
+        async function renderEarningsPage() { showLoader(true); try { const transSnap = await db.ref(`users/${currentUser.uid}/transactions`).once('value'); const transactions = transSnap.val() || {}; let today = 0, yesterday = 0, weekly = 0; const now = new Date(); const todayStart = new Date(now.setHours(0, 0, 0, 0)).getTime(); const yesterdayStart = todayStart - 86400000; const weekStart = todayStart - (6 * 86400000); for (const key in transactions) { const trans = transactions[key]; if (trans.amount > 0 && trans.timestamp) { if (trans.timestamp >= todayStart) today += trans.amount; if (trans.timestamp >= yesterdayStart && trans.timestamp < todayStart) yesterday += trans.amount; if (trans.timestamp >= weekStart) weekly += trans.amount; } } animateCountUp(document.getElementById('earnings-today'), today); animateCountUp(document.getElementById('earnings-yesterday'), yesterday); animateCountUp(document.getElementById('earnings-weekly'), weekly); animateCountUp(document.getElementById('earnings-total'), userData.totalEarning || 0); } catch (error) { console.error("Earnings Error:", error); } finally { showLoader(false); } }
+        
+        // --- ALL NEW WITHDRAWAL CODE IS ADDED HERE ---
+        
+        // NEW: State variables for withdrawal
+        let selectedWithdrawalType = 'cash';
+        let selectedPaymentMethod = null;
+        let isUpiValid = false;
+        let cooldownInterval;
+
+        // NEW: Prepare withdrawal page with data
+        function renderWithdrawalPage() {
+            if (!userData) return;
+            document.getElementById('withdraw-balance').textContent = `₹${(userData.balance || 0).toFixed(2)}`;
+            document.getElementById('withdraw-amount-input').value = '';
+            document.getElementById('withdraw-upi-input').value = '';
+            document.getElementById('withdraw-upi-details').style.display = 'none';
+            document.querySelectorAll('.payment-option.selected').forEach(el => el.classList.remove('selected'));
+            filterPaymentOptions(selectedWithdrawalType);
+            checkWithdrawalCooldown();
+        }
+
+        // NEW: Filter cash/voucher options
+        function filterPaymentOptions(type) {
+            document.querySelectorAll('#withdraw-payment-options .payment-option').forEach(option => {
+                option.style.display = option.dataset.type === type ? 'flex' : 'none';
+            });
+            const firstVisible = document.querySelector('#withdraw-payment-options .payment-option[style*="display: flex"]');
+            if (firstVisible) { firstVisible.click(); } else { selectedPaymentMethod = null; }
+        }
+
+        // NEW & MODIFIED: Cooldown timer logic for 24 hours
+        function checkWithdrawalCooldown() {
+            const cooldownEl = document.getElementById('withdraw-cooldown-timer');
+            const submitBtn = document.getElementById('submit-withdrawal-btn');
+            const lastWithdrawal = userData.lastWithdrawalTimestamp;
+            if (!lastWithdrawal) { submitBtn.disabled = false; cooldownEl.style.display = 'none'; return true; }
+            
+            const twentyFourHours = 24 * 60 * 60 * 1000; // MODIFIED
+            const timePassed = Date.now() - lastWithdrawal;
+            
+            if (timePassed < twentyFourHours) {
+                submitBtn.disabled = true; cooldownEl.style.display = 'block';
+                const updateTimer = () => {
+                    const timeLeft = twentyFourHours - (Date.now() - lastWithdrawal);
+                    if (timeLeft <= 0) { clearInterval(cooldownInterval); cooldownEl.style.display = 'none'; submitBtn.disabled = false; return; }
+                    const h = Math.floor(timeLeft / 3600000), m = Math.floor((timeLeft % 3600000) / 60000), s = Math.floor((timeLeft % 60000) / 1000);
+                    cooldownEl.textContent = `Next withdrawal in: ${h}h ${m}m ${s}s`;
+                };
+                clearInterval(cooldownInterval); cooldownInterval = setInterval(updateTimer, 1000); updateTimer();
+                return false;
+            }
+            return true;
+        }
+
+        // NEW & MODIFIED: Submit withdrawal request to Firebase with new limits
+        async function handleWithdrawalRequest(btn) {
+            if (!checkWithdrawalCooldown()) return;
+            const amount = parseFloat(document.getElementById('withdraw-amount-input').value);
+            
+            // MODIFIED: Added min/max validation
+            if (isNaN(amount) || amount < 50 || amount > 500) {
+                return showAlert('Amount must be between ₹50 and ₹500.');
+            }
+            if (!selectedPaymentMethod) return showAlert('Please select a payment method.');
+            if (amount > userData.balance) return showAlert('Insufficient balance.');
+            if (selectedPaymentMethod === 'upi' && !isUpiValid) return showAlert('Please enter a valid UPI ID.');
+
+            setButtonLoading(btn, true, 'Submit Request');
+            try {
+                // Using two paths: one for admin, one for user's own history
+                const newRequestId = db.ref().child('withdrawalRequests_admin').push().key; 
+                const userRequestId = db.ref().child(`userWithdrawals/${currentUser.uid}`).push().key;
+
+                const newRequest = {
+                    id: newRequestId, userId: currentUser.uid, mobile: userData.mobile || 'N/A', amount: amount,
+                    type: selectedWithdrawalType, method: selectedPaymentMethod,
+                    upiId: selectedPaymentMethod === 'upi' ? document.getElementById('withdraw-upi-input').value.trim() : null,
+                    status: 'Processing', requestTimestamp: firebase.database.ServerValue.TIMESTAMP
+                };
+                const newTransaction = {
+                    amount: -amount, description: `Withdrawal via ${selectedPaymentMethod.toUpperCase()}`,
+                    type: 'debit_withdrawal', timestamp: firebase.database.ServerValue.TIMESTAMP, requestId: userRequestId
+                };
+                
+                const updates = {};
+                updates[`/withdrawalRequests_admin/${newRequestId}`] = newRequest; // For admin
+                updates[`/userWithdrawals/${currentUser.uid}/${userRequestId}`] = newRequest; // For user
+                updates[`/users/${currentUser.uid}/balance`] = userData.balance - amount;
+                updates[`/users/${currentUser.uid}/totalWithdrawal`] = (userData.totalWithdrawal || 0) + amount;
+                updates[`/users/${currentUser.uid}/lastWithdrawalTimestamp`] = firebase.database.ServerValue.TIMESTAMP;
+                updates[`/users/${currentUser.uid}/transactions/${userRequestId}`] = newTransaction;
+                
+                await db.ref().update(updates);
+                showAlert('Withdrawal request submitted!', 'success');
+                showPage('mine-page');
+            } catch (error) { showAlert('An error occurred: ' + error.message); } 
+            finally { setButtonLoading(btn, false, 'Submit Request'); }
+        }
+
+        // MODIFIED: Original renderTransactionHistory to be smarter
+        async function renderTransactionHistory() {
+            const container = document.getElementById('transaction-list-container');
+            if(!container) return;
+            showLoader(true);
+            try {
+                const [transSnap, reqSnap] = await Promise.all([
+                    db.ref(`users/${currentUser.uid}/transactions`).orderByChild('timestamp').once('value'),
+                    db.ref(`userWithdrawals/${currentUser.uid}`).once('value')
+                ]);
+                
+                if (!transSnap.exists()) { container.innerHTML = '<p style="text-align:center; padding:20px; color: var(--text-muted-color);">No transactions found.</p>'; return; }
+                container.innerHTML = ''; let items = [];
+                transSnap.forEach(child => { items.push(child.val()); });
+                items.reverse(); 
+
+                const allRequests = reqSnap.val() || {};
+
+                items.forEach(item => {
+                    const li = document.createElement('li');
+                    const isCredit = item.amount > 0;
+                    let statusHTML = `<small>${new Date(item.timestamp).toLocaleString()}</small>`;
+                    
+                    if (item.type === 'debit_withdrawal' && item.requestId) {
+                        const request = allRequests[item.requestId];
+                        if (request) {
+                            if (request.status === 'Completed' && request.redeemCode) {
+                                statusHTML = `<div class="redeem-code-display"><span>${request.redeemCode}</span><button class="copy-code-btn" data-code="${request.redeemCode}"><i class="fas fa-copy"></i></button></div>`;
+                            } else {
+                                statusHTML = `<span class="status ${request.status.toLowerCase()}">${request.status}</span>`;
+                            }
+                        }
+                    }
+                    const typeClass = isCredit ? 'credit' : 'debit';
+                    li.className = `transaction-item ${typeClass}`;
+                    li.innerHTML = `
+                        <div class="icon"><i class="fas fa-arrow-${isCredit ? 'up' : 'down'}"></i></div>
+                        <div class="details"><p>${item.description || 'Transaction'}</p>${statusHTML}</div>
+                        <span class="amount ${typeClass}">${isCredit ? '+' : '-'}₹${Math.abs(item.amount).toFixed(2)}</span>`;
+                    container.appendChild(li);
+                });
+            } catch (error) { console.error("History Error: ", error); showAlert("Could not load history."); }
+            finally { showLoader(false); }
+        }
+        
+        // DELETED: The old handleWithdraw function is removed.
+        // function handleWithdraw() { if (appSettings.withdrawalLink) { ... } }
+
+        // --- MODIFIED: Main Click Handler ---
+        document.body.addEventListener('click', e => {
+            const target = e.target;
+            const pageLink = target.closest('[data-page]');
+            if (pageLink) {
+                e.preventDefault(); const pageId = pageLink.dataset.page;
+                if (pageId === 'withdrawal-page') renderWithdrawalPage();
+                if (pageId === 'transaction-history-page') renderTransactionHistory();
+                if (pageId === 'earnings-page') renderEarningsPage();
+                if (pageId === 'all-products-page') document.getElementById('all-products-grid').innerHTML = allProductsHTML;
+                showPage(pageId); return;
+            }
+            if (target.closest('.detail-header .fa-arrow-left')) { window.history.back(); return; }
+            if (target.id === 'show-login') { showAuthPage('login'); return; }
+            if (target.id === 'show-register') { showAuthPage('register'); return; }
+            const regBtn = target.closest('#register-btn'); if (regBtn) { handleRegister(regBtn); return; }
+            const loginBtn = target.closest('#login-btn'); if (loginBtn) { handleLogin(loginBtn); return; }
+            if (!currentUser) return; 
+
+            if(document.getElementById('withdrawal-page').classList.contains('active')){
+                const typeBtn = target.closest('.withdraw-type-btn');
+                if (typeBtn) {
+                    document.querySelectorAll('.withdraw-type-btn').forEach(b => b.classList.remove('active'));
+                    typeBtn.classList.add('active');
+                    selectedWithdrawalType = typeBtn.dataset.type;
+                    filterPaymentOptions(selectedWithdrawalType);
+                    return;
+                }
+                const paymentOption = target.closest('.payment-option');
+                if (paymentOption) {
+                    document.querySelectorAll('.payment-option').forEach(o => o.classList.remove('selected'));
+                    paymentOption.classList.add('selected');
+                    selectedPaymentMethod = paymentOption.dataset.method;
+                    document.getElementById('withdraw-upi-details').style.display = selectedPaymentMethod === 'upi' ? 'block' : 'none';
+                    return;
+                }
+                const submitWithdrawal = target.closest('#submit-withdrawal-btn');
+                if(submitWithdrawal){ handleWithdrawalRequest(submitWithdrawal); return; }
+            }
+            
+            if (target.closest('#logout-btn')) { auth.signOut(); return; }
+            const copyCodeBtn = target.closest('.copy-code-btn');
+            if(copyCodeBtn) { navigator.clipboard.writeText(copyCodeBtn.dataset.code); showAlert('Code Copied!', 'success'); }
+            if (target.closest('.task-card')) { const card = target.closest('.task-card'); if (card.dataset.status !== 'completed') openTaskDetail(card.dataset.taskId); return; }
+            if (target.closest('#how-to-use-btn')) { openVideoModal(); return; }
+            if (target.matches('.close-modal-btn')) { closeVideoModal(); return; }
+            if (target.closest('#run-task-btn')) { handleRunTask(); return; }
+            if (target.closest('#complete-submit-btn')) { openSubmitPage(); return; }
+            const submitUrlBtn = target.closest('#submit-url-btn'); if (submitUrlBtn) { handleSubmitUrl(submitUrlBtn); return; }
+            if (target.closest('#copy-invite-link-btn')) { copyInvite(); return; }
+            if (target.closest('#refresh-earnings-btn')) { renderEarningsPage(); return; }
+            const tabLink = target.closest('.tab-link'); if(tabLink && !tabLink.classList.contains('active')){ currentActiveTab = tabLink.dataset.tab; document.querySelector('.tabs .active')?.classList.remove('active'); tabLink.classList.add('active'); renderTasks(currentActiveTab); }
+        });
+
+        const withdrawUpiInput = document.getElementById('withdraw-upi-input');
+        if (withdrawUpiInput) {
+            withdrawUpiInput.addEventListener('input', () => {
+                isUpiValid = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/.test(withdrawUpiInput.value);
+                const icon = document.getElementById('withdraw-upi-valid-icon');
+                icon.className = isUpiValid ? 'fas fa-check-circle' : 'fas fa-times-circle';
+                icon.style.color = isUpiValid ? 'var(--success-color)' : 'var(--danger-color)';
+            });
+        }
+    });
+    </script>
+</body>
+</html>
